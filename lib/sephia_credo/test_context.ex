@@ -13,6 +13,8 @@ defmodule SephiaCredo.TestContext do
 
   alias SephiaCredo.Ast
 
+  @test_macros [:test, :property]
+
   @special_forms [
     :.,
     :|,
@@ -86,7 +88,9 @@ defmodule SephiaCredo.TestContext do
   end
 
   @doc """
-  Every test in `body`, as `%{name:, keys:, line:, opaque?:}`.
+  Every test in `body`, as `%{name:, keys:, line:, opaque?:}`. An ExUnitProperties
+  `property` is a test like any other: it takes the same context, so a setup key
+  only a property reads is used.
 
   `keys` are the context keys the test consumes; `opaque?` marks a test that
   hands its context to something unresolvable, whose key use cannot be known.
@@ -222,7 +226,7 @@ defmodule SephiaCredo.TestContext do
 
   defp tests_from_list(statements, helpers) do
     Enum.flat_map(statements, fn
-      {:test, meta, [name, context_match, [do: body]]} ->
+      {kind, meta, [name, context_match, [do: body]]} when kind in @test_macros ->
         {via_context, opaque?} = context_uses(body, context_bindings(context_match), helpers)
 
         [
@@ -234,7 +238,7 @@ defmodule SephiaCredo.TestContext do
           }
         ]
 
-      {:test, meta, [name, [do: _body]]} ->
+      {kind, meta, [name, [do: _body]]} when kind in @test_macros ->
         [%{name: name, keys: [], line: meta[:line] || 0, opaque?: false}]
 
       {:for, _, [_ | [[do: body]]]} ->

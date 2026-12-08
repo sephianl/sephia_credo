@@ -5,6 +5,54 @@ defmodule SephiaCredo.Checks.UnusedSetupKeysInTestsTest do
 
   defp triggers(issues), do: issues |> Enum.map(& &1.trigger) |> Enum.sort()
 
+  describe "ExUnitProperties properties" do
+    test "a key only a property reads is used, one nothing reads is not" do
+      """
+      defmodule SampleTest do
+        use ExUnit.Case
+        use ExUnitProperties
+
+        setup do
+          %{conn: 1, docked: 2, unused: 3}
+        end
+
+        property "keeps docked vehicles", %{conn: conn, docked: docked} do
+          check all(n <- integer()) do
+            assert {conn, docked, n}
+          end
+        end
+      end
+      """
+      |> to_source_file("sample_test.exs")
+      |> run_check(UnusedSetupKeysInTests)
+      |> assert_issue(fn issue ->
+        assert issue.trigger == ":unused"
+      end)
+    end
+
+    test "a property reading its context through dot access uses those keys" do
+      """
+      defmodule SampleTest do
+        use ExUnit.Case
+        use ExUnitProperties
+
+        setup do
+          %{conn: 1, docked: 2}
+        end
+
+        property "keeps docked vehicles", ctx do
+          check all(n <- integer()) do
+            assert {ctx.conn, ctx.docked, n}
+          end
+        end
+      end
+      """
+      |> to_source_file("sample_test.exs")
+      |> run_check(UnusedSetupKeysInTests)
+      |> refute_issues()
+    end
+  end
+
   describe "describe-local setup" do
     test "flags keys never used by any test in the describe" do
       """
