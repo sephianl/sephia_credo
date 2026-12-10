@@ -270,6 +270,15 @@ and `Decimal.new("1.0") == Decimal.new("1.00")` is `false`.
 
 Fix with the struct's own `compare/2`. For equality on `Decimal`, `Decimal.equal?/2`.
 
+Also flags `Enum.min/max/min_max/sort`, their `_by` variants and `Kernel.min/max` given no sorter
+(nothing, only an empty fallback like `fn -> nil end`, `:asc`/`:desc`, or `&<=/2`) when the values
+compared are visibly structs (a sigil, a struct literal, a call such as `DateTime.utc_now/0`) or
+carry a temporal name (`& &1.inserted_at`, a list named `times`; regexes in `temporal_names`).
+Term order puts 1 December before 30 November. Fix by passing the module as the sorter:
+`Enum.min(times, DateTime, fn -> nil end)`, `Enum.sort_by(xs, & &1.inserted_at, {:desc, DateTime})`.
+If the values are not structs after all, such as ISO 8601 strings in a list named `dates`, silence
+the line.
+
 ### `SysGetStateWithoutTimeoutInPoll` (warning, opt-in)
 
 Flags `:sys.get_state(pid)` inside a polling function (`poll_functions:`, default `[:wait_until]`)
