@@ -782,9 +782,14 @@ defmodule SephiaCredo.AshCall do
     line
   end
 
-  @doc "How a call reads in a message: the call, and the local function it goes through."
-  def describe(%Call{label: label, line: line, via: nil}), do: "`#{label}` (line #{line})"
+  @doc """
+  How a call reads in a message: the call, and the local function it goes through.
 
-  def describe(%Call{label: label, line: line, via: {{name, arity}, _line}}),
-    do: "`#{name}/#{arity}`, which reaches `#{label}` (line #{line})"
+  Never its line: `credo diff` matches issues by message, so a line in it turns every
+  report below an edit in a touched file into a new one.
+  """
+  def describe(%Call{label: label, via: nil}), do: "`#{label}`"
+
+  def describe(%Call{label: label, via: {{name, arity}, _line}}),
+    do: "`#{name}/#{arity}`, which reaches `#{label}`"
 end

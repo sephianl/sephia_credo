@@ -46,8 +46,30 @@ defmodule SephiaCredo.Checks.QueryWithoutBatchCallbackTest do
       |> to_source_file()
       |> run_check(QueryWithoutBatchCallback)
       |> assert_issue(fn issue ->
-        assert issue.message =~ "`check/1`, which reaches `Ash.exists?` (line 8)"
+        assert issue.message =~ "`check/1`, which reaches `Ash.exists?`. Without"
       end)
+    end
+
+    test "reads the same when the query it reaches moves down a line, so credo diff keeps it old" do
+      [at_first, moved] =
+        for padding <- ["", "\n"] do
+          """
+          defmodule HasNoProducts do
+            use Ash.Resource.Validation
+
+            @impl true
+            def validate(changeset, _opts, _context), do: check(changeset.data)
+            #{padding}
+            defp check(_unit), do: if(Ash.exists?(Product), do: {:error, "has products"}, else: :ok)
+          end
+          """
+          |> to_source_file()
+          |> run_check(QueryWithoutBatchCallback)
+          |> Enum.map(& &1.message)
+        end
+
+      assert [_message] = at_first
+      assert at_first == moved
     end
 
     test "says an atomic bulk action goes through atomic/3 instead" do

@@ -320,10 +320,10 @@ defmodule SephiaCredo.Checks.AshActionInLoop do
     )
   end
 
-  defp issue(%AshCall.Call{via: {{name, arity}, reached_line}} = call, issue_meta) do
+  defp issue(%AshCall.Call{via: {{name, arity}, _reached_line}} = call, issue_meta) do
     format_issue(issue_meta,
       message:
-        "`#{name}/#{arity}` reaches `#{call.label}` (line #{reached_line}) and runs once per element " <>
+        "`#{name}/#{arity}` reaches `#{call.label}` and runs once per element " <>
           "of the enclosing loop (N+1). " <> advice(call.kind),
       trigger: Atom.to_string(name),
       line_no: call.line
