@@ -487,7 +487,7 @@ defmodule SephiaCredo.Checks.AshActionInLoopTest do
       |> assert_issue(fn issue ->
         assert issue.line_no == 4
         assert issue.trigger == "mark_missing"
-        assert issue.message =~ "`mark_missing/2` reaches `Label.set_zone` (line 7)"
+        assert issue.message =~ "`mark_missing/2` reaches `Label.set_zone` and runs once per element"
       end)
     end
 
@@ -503,8 +503,27 @@ defmodule SephiaCredo.Checks.AshActionInLoopTest do
       |> to_source_file()
       |> run_check(AshActionInLoop)
       |> assert_issue(fn issue ->
-        assert issue.message =~ "`outer/1` reaches `Ash.get` (line 5)"
+        assert issue.message =~ "`outer/1` reaches `Ash.get` and runs once per element"
       end)
+    end
+
+    test "reads the same when the call it reaches moves down a line, so credo diff keeps it old" do
+      [at_first, moved] =
+        for padding <- ["", "\n"] do
+          """
+          defmodule Sample do
+            def run(ids), do: Enum.map(ids, fn id -> outer(id) end)
+            #{padding}
+            defp outer(id), do: Ash.get(Thing, id)
+          end
+          """
+          |> to_source_file()
+          |> run_check(AshActionInLoop)
+          |> Enum.map(& &1.message)
+        end
+
+      assert [_message] = at_first
+      assert at_first == moved
     end
 
     test "flags a captured local function" do
