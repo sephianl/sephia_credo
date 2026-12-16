@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.1] - 2026-12-16
+
+### Fixed
+
+- `QueryWithoutBatchCallback` and `AshActionInLoop` no longer put the line of the call they reach in their message. `credo diff` counts an issue as old only when its message is unchanged, so a line added or removed above that call in a touched file turned a report already on the base branch into a new one and failed the run. On Zelo PR #4629 one added line in `AssignmentCanVisitAllStops` moved `Vehicle.get_by_id` from line 109 to 110, and its existing `batch_validate/3` report came back as a new warning. The message still names the call and the local function it goes through.
+
 ## [0.11.0] - 2026-11-09
 
 ### Added
